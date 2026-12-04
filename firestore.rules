@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner() { return signedIn() && request.auth.token.email == 'parsaxgamer65@gmail.com' && request.auth.token.email_verified == true; }
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if owner();
+    }
+    match /carts/{userId} {
+      allow read, create, update, delete: if signedIn() && request.auth.uid == userId;
+    }
+    match /orders/{orderId} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if owner() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update, delete: if owner();
+    }
+    match /profiles/{userId} {
+      allow read, create, update: if signedIn() && request.auth.uid == userId;
+      allow delete: if owner();
+    }
+  }
+}
